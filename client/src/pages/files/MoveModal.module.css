@@ -1,0 +1,37 @@
+.folderList {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  max-height: 300px;
+  overflow-y: auto;
+  padding: var(--mantine-spacing-xs);
+}
+
+.folderItem {
+  display: block;
+  width: 100%;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.folderItem:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.folderItem.selected {
+  background-color: var(--mantine-color-blue-light);
+  color: var(--mantine-color-blue-filled);
+}
+
+.backButton {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+}
+
+.backButton:hover {
+  background-color: var(--mantine-color-default-hover);
+}

@@ -1,0 +1,34 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.header {
+  padding: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  flex-shrink: 0;
+}
+
+.breadcrumbsWrapper {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.tableWrapper {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+}
+
+.dropZone {
+  background: var(--mantine-color-body);
+  border: 3px dashed var(--mantine-color-blue-5);
+  border-radius: var(--mantine-radius-lg);
+  padding: var(--mantine-spacing-xl);
+  text-align: center;
+}
