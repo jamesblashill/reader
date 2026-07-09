@@ -108,14 +108,26 @@ async function htmlToEpub(doc: { id: string; name: string; storage_path: string 
 // Fetches the document from local storage and uploads it to the CrossPoint device.
 // HTML documents are converted to EPUB before uploading.
 router.post('/upload/:documentId', async (req, res) => {
+  const requestStart = Date.now();
+  const docId = req.params.documentId;
+
   const setting = db.prepare("SELECT value FROM settings WHERE key = 'crosspoint_ip'").get() as { value: string } | undefined;
   if (!setting?.value) {
+    console.error(`[crosspoint] Upload failed for doc ${docId}: CrossPoint IP not configured`);
     return res.status(400).json({ error: 'CrossPoint device IP not configured' });
   }
 
-  const doc = db.prepare('SELECT * FROM documents WHERE id = ?').get(req.params.documentId) as any;
-  if (!doc) return res.status(404).json({ error: 'Document not found' });
-  if (!fs.existsSync(doc.storage_path)) return res.status(404).json({ error: 'File missing from storage' });
+  const doc = db.prepare('SELECT * FROM documents WHERE id = ?').get(docId) as any;
+  if (!doc) {
+    console.error(`[crosspoint] Upload failed: document ${docId} not found`);
+    return res.status(404).json({ error: 'Document not found' });
+  }
+  if (!fs.existsSync(doc.storage_path)) {
+    console.error(`[crosspoint] Upload failed for "${doc.name}" (${docId}): file missing at ${doc.storage_path}`);
+    return res.status(404).json({ error: 'File missing from storage' });
+  }
+
+  console.log(`[crosspoint] Starting upload for "${doc.name}" (${docId})`);
 
   const ip = setting.value.trim();
   const destPath = '/';
@@ -127,7 +139,9 @@ router.post('/upload/:documentId', async (req, res) => {
   if (doc.mime_type === 'text/html' || (doc.name as string).endsWith('.html')) {
     // Convert HTML → EPUB
     const includeImages = req.query.noImages !== '1';
+    const convStart = Date.now();
     fileBuffer = await htmlToEpub(doc, includeImages);
+    console.log(`[crosspoint] EPUB conversion for "${doc.name}" took ${Date.now() - convStart}ms (${fileBuffer.length} bytes, images=${includeImages})`);
     uploadMimeType = 'application/epub+zip';
     uploadName = (doc.name as string).replace(/\.html?$/i, '') + '.epub';
   } else {
@@ -141,6 +155,7 @@ router.post('/upload/:documentId', async (req, res) => {
   formData.append('file', blob, uploadName);
 
   try {
+    const fetchStart = Date.now();
     const response = await fetch(`http://${ip}/upload?path=${encodeURIComponent(destPath)}`, {
       method: 'POST',
       body: formData,
@@ -148,12 +163,15 @@ router.post('/upload/:documentId', async (req, res) => {
 
     if (!response.ok) {
       const text = await response.text();
+      console.error(`[crosspoint] Device returned error for "${uploadName}": HTTP ${response.status} — ${text}`);
       return res.status(502).json({ error: `CrossPoint error: ${text}` });
     }
 
+    console.log(`[crosspoint] Uploaded "${uploadName}" to ${ip} in ${Date.now() - fetchStart}ms (total ${Date.now() - requestStart}ms)`);
     res.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to connect to CrossPoint device';
+    console.error(`[crosspoint] Upload failed for "${uploadName}" to ${ip}: ${message} (after ${Date.now() - requestStart}ms)`);
     res.status(502).json({ error: message });
   }
 });
